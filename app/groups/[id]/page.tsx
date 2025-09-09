@@ -16,6 +16,7 @@ import { getActiveExpenses, getCompletedExpenses } from "@/lib/expenses"
 import { doc, getDoc } from "firebase/firestore"
 import { db } from "@/lib/firebase"
 import type { Group, Expense } from "@/lib/groups"
+import type { UserProfile } from "@/lib/auth";
 import { ArrowLeft, Users, DollarSign, Receipt, Calculator } from "lucide-react"
 
 export default function GroupPage() {
@@ -28,6 +29,9 @@ export default function GroupPage() {
   const [activeExpenses, setActiveExpenses] = useState<Expense[]>([])
   const [completedExpenses, setCompletedExpenses] = useState<Expense[]>([])
   const [memberNames, setMemberNames] = useState<Record<string, string>>({})
+  const [memberProfiles, setMemberProfiles] = useState<
+    Record<string, UserProfile>
+  >({});
   const [loading, setLoading] = useState(true)
 
   const fetchGroupData = async () => {
@@ -46,19 +50,36 @@ export default function GroupPage() {
       setGroup(groupData)
 
       // Fetch member names
-      const names: Record<string, string> = {}
+      // const names: Record<string, string> = {}
+      // for (const memberId of groupData.members) {
+      //   try {
+      //     const userDoc = await getDoc(doc(db, "users", memberId))
+      //     if (userDoc.exists()) {
+      //       names[memberId] = userDoc.data().name
+      //     }
+      //   } catch (error) {
+      //     console.error("Error fetching member name:", error)
+      //     names[memberId] = "Unknown"
+      //   }
+      // }
+      // setMemberNames(names)
+      const names: Record<string, string> = {};
+      const profiles: Record<string, UserProfile> = {};
       for (const memberId of groupData.members) {
         try {
-          const userDoc = await getDoc(doc(db, "users", memberId))
+          const userDoc = await getDoc(doc(db, "users", memberId));
           if (userDoc.exists()) {
-            names[memberId] = userDoc.data().name
+            const userData = userDoc.data() as UserProfile;
+            names[memberId] = userData.name;
+            profiles[memberId] = userData;
           }
         } catch (error) {
-          console.error("Error fetching member name:", error)
-          names[memberId] = "Unknown"
+          console.error("Error fetching member data:", error);
+          names[memberId] = "Unknown";
         }
       }
-      setMemberNames(names)
+      setMemberNames(names);
+      setMemberProfiles(profiles);
 
       // Fetch expenses
       const [active, completed] = await Promise.all([getActiveExpenses(groupId), getCompletedExpenses(groupId)])
@@ -120,7 +141,11 @@ export default function GroupPage() {
         <header className="border-b bg-card">
           <div className="container mx-auto px-4 py-4">
             <div className="flex items-center gap-4">
-              <Button variant="ghost" size="sm" onClick={() => router.push("/dashboard")}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => router.push("/dashboard")}
+              >
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 Back
               </Button>
@@ -143,12 +168,18 @@ export default function GroupPage() {
           <div className="grid gap-4 md:grid-cols-3 mb-6">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Active Expenses</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Active Expenses
+                </CardTitle>
                 <Receipt className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">₹{totalActiveAmount.toFixed(2)}</div>
-                <p className="text-xs text-muted-foreground">{activeExpenses.length} pending expenses</p>
+                <div className="text-2xl font-bold">
+                  ₹{totalActiveAmount.toFixed(2)}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {activeExpenses.length} pending expenses
+                </p>
               </CardContent>
             </Card>
 
@@ -158,8 +189,12 @@ export default function GroupPage() {
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">₹{totalCompletedAmount.toFixed(2)}</div>
-                <p className="text-xs text-muted-foreground">{completedExpenses.length} settled expenses</p>
+                <div className="text-2xl font-bold">
+                  ₹{totalCompletedAmount.toFixed(2)}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {completedExpenses.length} settled expenses
+                </p>
               </CardContent>
             </Card>
 
@@ -170,7 +205,9 @@ export default function GroupPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{group.members.length}</div>
-                <p className="text-xs text-muted-foreground">Group participants</p>
+                <p className="text-xs text-muted-foreground">
+                  Group participants
+                </p>
               </CardContent>
             </Card>
           </div>
@@ -178,8 +215,12 @@ export default function GroupPage() {
           {/* Main Tabs */}
           <Tabs defaultValue="active" className="space-y-4">
             <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="active">Active ({activeExpenses.length})</TabsTrigger>
-              <TabsTrigger value="completed">Completed ({completedExpenses.length})</TabsTrigger>
+              <TabsTrigger value="active">
+                Active ({activeExpenses.length})
+              </TabsTrigger>
+              <TabsTrigger value="completed">
+                Completed ({completedExpenses.length})
+              </TabsTrigger>
               <TabsTrigger value="settlements">
                 <Calculator className="h-4 w-4 mr-1" />
                 Settlements
@@ -195,6 +236,7 @@ export default function GroupPage() {
                       expense={expense}
                       memberNames={memberNames}
                       onExpenseUpdated={handleExpenseUpdated}
+                      memberProfiles={memberProfiles}
                     />
                   ))}
                 </div>
@@ -205,7 +247,9 @@ export default function GroupPage() {
                       <Receipt className="h-6 w-6 text-muted-foreground" />
                     </div>
                     <CardTitle>No Active Expenses</CardTitle>
-                    <CardDescription>Add your first expense to start tracking shared costs</CardDescription>
+                    <CardDescription>
+                      Add your first expense to start tracking shared costs
+                    </CardDescription>
                   </CardHeader>
                 </Card>
               )}
@@ -220,6 +264,7 @@ export default function GroupPage() {
                       expense={expense}
                       memberNames={memberNames}
                       onExpenseUpdated={handleExpenseUpdated}
+                      memberProfiles={memberProfiles}
                     />
                   ))}
                 </div>
@@ -230,7 +275,10 @@ export default function GroupPage() {
                       <DollarSign className="h-6 w-6 text-muted-foreground" />
                     </div>
                     <CardTitle>No Completed Expenses</CardTitle>
-                    <CardDescription>Completed expenses will appear here once all members have paid</CardDescription>
+                    <CardDescription>
+                      Completed expenses will appear here once all members have
+                      paid
+                    </CardDescription>
                   </CardHeader>
                 </Card>
               )}
@@ -243,8 +291,14 @@ export default function GroupPage() {
         </div>
 
         {/* Floating Action Button */}
-        {group && <AddExpenseDialog group={group} memberNames={memberNames} onExpenseAdded={handleExpenseUpdated} />}
+        {group && (
+          <AddExpenseDialog
+            group={group}
+            memberNames={memberNames}
+            onExpenseAdded={handleExpenseUpdated}
+          />
+        )}
       </div>
     </ProtectedRoute>
-  )
+  );
 }

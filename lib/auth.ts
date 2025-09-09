@@ -12,11 +12,12 @@ export interface UserProfile {
   uid: string
   name: string
   phone: string
+  upiId?: string
   createdAt: Date
 }
 
 // Sign up new user
-export const signUp = async (name: string, phone: string, password: string) => {
+export const signUp = async (name: string, phone: string, password: string, upiId?:string) => {
   try {
     // Use phone as email for Firebase Auth (append domain)
     const email = `${phone}@khaata.app`
@@ -27,6 +28,7 @@ export const signUp = async (name: string, phone: string, password: string) => {
       uid: userCredential.user.uid,
       name,
       phone,
+      upiId,
       createdAt: new Date(),
     }
 

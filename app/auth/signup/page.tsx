@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { signUp } from "@/lib/auth"
 import { Loader2, ArrowLeft } from "lucide-react"
+import { isValidUpiId } from "@/lib/payments"
 
 export default function SignUpPage() {
   const [formData, setFormData] = useState({
@@ -19,6 +20,7 @@ export default function SignUpPage() {
     phone: "",
     password: "",
     confirmPassword: "",
+    upiId:"",
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
@@ -54,10 +56,15 @@ export default function SignUpPage() {
       return
     }
 
+    if (formData.upiId && !isValidUpiId(formData.upiId)) {
+      setError("Please enter a valid UPI ID (e.g., user@paytm)");
+      return;
+    }
+
     setLoading(true)
 
     try {
-      await signUp(formData.name, formData.phone, formData.password)
+      await signUp(formData.name, formData.phone, formData.password, formData.upiId || undefined)
       router.push("/dashboard")
     } catch (error: any) {
       setError(error.message || "Failed to create account")
@@ -76,7 +83,10 @@ export default function SignUpPage() {
   return (
     <>
       <div className="mb-6">
-        <Link href="/" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground">
+        <Link
+          href="/"
+          className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"
+        >
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back to home
         </Link>
@@ -84,8 +94,12 @@ export default function SignUpPage() {
 
       <Card>
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold text-primary">Join Khaata</CardTitle>
-          <CardDescription>Create your account to start sharing expenses</CardDescription>
+          <CardTitle className="text-2xl font-bold text-primary">
+            Join Khaata
+          </CardTitle>
+          <CardDescription>
+            Create your account to start sharing expenses
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -113,6 +127,21 @@ export default function SignUpPage() {
                 onChange={handleInputChange}
                 required
               />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="upiId">UPI ID (Optional)</Label>
+              <Input
+                id="upiId"
+                name="upiId"
+                type="text"
+                placeholder="yourname@paytm (for easy payments)"
+                value={formData.upiId}
+                onChange={handleInputChange}
+              />
+              <p className="text-xs text-muted-foreground">
+                Add your UPI ID to receive payments directly from group members
+              </p>
             </div>
 
             <div className="space-y-2">
@@ -162,7 +191,10 @@ export default function SignUpPage() {
           <div className="mt-6 text-center">
             <p className="text-sm text-muted-foreground">
               Already have an account?{" "}
-              <Link href="/auth/signin" className="text-primary hover:underline font-medium">
+              <Link
+                href="/auth/signin"
+                className="text-primary hover:underline font-medium"
+              >
                 Sign in
               </Link>
             </p>
@@ -170,5 +202,5 @@ export default function SignUpPage() {
         </CardContent>
       </Card>
     </>
-  )
+  );
 }
